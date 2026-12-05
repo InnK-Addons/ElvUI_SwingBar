@@ -3,23 +3,23 @@ local L = E.Libs.ACL:GetLocale("ElvUI", E.global.general.locale)
 local SB = E:GetModule("SwingBar")
 local UF = E:GetModule("UnitFrames")
 
-local positionValues = {
-	TOP = L["Top"],
-	LEFT = L["Left"],
-	RIGHT = L["Right"],
-	CENTER = L["Center"],
-	BOTTOM = L["Bottom"],
-	TOPLEFT = L["Top Left"],
-	TOPRIGHT = L["Top Right"],
-	BOTTOMLEFT = L["Bottom Left"],
-	BOTTOMRIGHT = L["Bottom Right"]
-}
-
 local function ColorizeSettingName(settingName)
 	return format("|cff1784d1%s|r", settingName)
 end
 
 function SB:InsertOptions()
+	local positionValues = {
+		TOP = L["Top"],
+		LEFT = L["Left"],
+		RIGHT = L["Right"],
+		CENTER = L["Center"],
+		BOTTOM = L["Bottom"],
+		TOPLEFT = L["Top Left"],
+		TOPRIGHT = L["Top Right"],
+		BOTTOMLEFT = L["Bottom Left"],
+		BOTTOMRIGHT = L["Bottom Right"]
+	}
+
 	E.Options.args.swing = {
 		order = 50,
 		type = "group",
@@ -93,7 +93,7 @@ function SB:InsertOptions()
 				order = 5,
 				type = "execute",
 				name = L["Restore Defaults"],
-				func = function() E:CopyTable(E.db.unitframe.units.player.swingbar, P.unitframe.units.player.swingbar) E:ResetMovers(L["Player SwingBar"]) UF:CreateAndUpdateUF("player") end,
+				func = function() E:CopyTable(E.db.unitframe.units.player.swingbar, P.unitframe.units.player.swingbar) E:ResetMovers("ElvUF_PlayerSwingBarMover") UF:CreateAndUpdateUF("player") end,
 				disabled = function() return not E.db.unitframe.units.player.swingbar.enable end
 			},
 			spacer2 = {
@@ -237,7 +237,7 @@ function SB:InsertOptions()
 					fontSize = {
 						order = 8,
 						type = "range",
-						name = L["FONT_SIZE"],
+						name = L["Font Size"],
 						min = 6, max = 32, step = 1,
 						disabled = function() return not E.db.unitframe.units.player.swingbar.text.enable or not E.db.unitframe.units.player.swingbar.enable end
 					},
@@ -249,7 +249,7 @@ function SB:InsertOptions()
 						values = {
 							["NONE"] = L["NONE"],
 							["OUTLINE"] = "OUTLINE",
-							["MONOCHROMEOUTLINE"] = "MONOCROMEOUTLINE",
+							["MONOCHROMEOUTLINE"] = "MONOCHROMEOUTLINE",
 							["THICKOUTLINE"] = "THICKOUTLINE"
 						},
 						disabled = function() return not E.db.unitframe.units.player.swingbar.text.enable or not E.db.unitframe.units.player.swingbar.enable end

@@ -17,7 +17,7 @@ function UF:Construct_Swingbar(frame)
 	swingbar.Holder:Point("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -36)
 	swingbar:Point("BOTTOMRIGHT", swingbar.Holder, "BOTTOMRIGHT", -E.Border, E.Border)
 
-	E:CreateMover(swingbar.Holder, frameName.."SwingBarMover", L["Player SwingBar"], nil, -6, nil, "ALL,SOLO", nil, "elvuiPlugins,swing")
+	E:CreateMover(swingbar.Holder, frameName.."SwingBarMover", L["Player SwingBar"], nil, -6, nil, "ALL,SOLO", nil, "swing")
 
 	swingbar.Twohand = CreateFrame("StatusBar", frameName.."SwingBar_Twohand", swingbar)
 	swingbar.Twohand:Point("TOPLEFT", swingbar, "TOPLEFT", 0, 0)
@@ -143,6 +143,8 @@ function UF:Configure_Swingbar(frame)
 end
 
 function SB:Initialize()
+	if not ElvUF_Player then return end
+
 	EP:RegisterPlugin(addonName, self.InsertOptions)
 
 	ElvUF_Player.Swing = UF:Construct_Swingbar(ElvUF_Player)

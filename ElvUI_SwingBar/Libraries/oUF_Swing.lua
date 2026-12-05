@@ -1,8 +1,9 @@
 local _, ns = ...
-local oUF = oUF or ns.oUF or ElvUF
+local oUF = ElvUF or ns.oUF or oUF
 if not oUF then return end
 
 local find = string.find
+local max = math.max
 
 local GetInventoryItemID = GetInventoryItemID
 local GetSpellInfo = GetSpellInfo
@@ -59,7 +60,7 @@ do
 				self.min = self.min + slamElapsed
 				self.max = self.max + slamElapsed
 
-				self:SetMinMaxValues(self.min - now, self.max - now)
+				self:SetMinMaxValues(0, self.max - self.min)
 
 				slamElapsed = 0
 			end
@@ -70,7 +71,7 @@ do
 						self.min = self.max
 						self.max = self.max + self.speed
 
-						self:SetMinMaxValues(self.min - now, self.max - now)
+						self:SetMinMaxValues(0, self.max - self.min)
 
 						slamTime = 0
 					end
@@ -101,7 +102,7 @@ local function MeleeChange(self, _, unit)
 	local newOffHandID = GetInventoryItemID("player", 17)
 	local mainSpeed, offSpeed = UnitAttackSpeed("player")
 
-	if (mainHandID ~= newMainHandID) or (offHandID ~= newOffHandID) then
+	if (mainHandID ~= newMainHandID) or (offHandID ~= newOffHandID) or (not offSpeed) ~= (not element.Offhand:IsShown()) then
 		if offSpeed then
 			element.Twohand:Hide()
 			element.Twohand:SetScript("OnUpdate", nil)
@@ -119,7 +120,7 @@ local function MeleeChange(self, _, unit)
 			element.Offhand.speed = offSpeed
 
 			element.Offhand:Show()
-			element.Offhand:SetMinMaxValues(element.Offhand.min - now, element.Mainhand.max - now)
+			element.Offhand:SetMinMaxValues(element.Offhand.min - now, element.Offhand.max - now)
 			element.Offhand:SetScript("OnUpdate", OnDurationUpdate)
 		else
 			element.Twohand.min = GetTime()
@@ -146,14 +147,14 @@ local function MeleeChange(self, _, unit)
 				local percentage = (element.Mainhand.max - now) / (element.Mainhand.speed)
 				element.Mainhand.min = now - mainSpeed * (1 - percentage)
 				element.Mainhand.max = now + mainSpeed * percentage
-				element.Mainhand:SetMinMaxValues(element.Mainhand.min - now, element.Mainhand.max - now)
+				element.Mainhand:SetMinMaxValues(0, mainSpeed)
 				element.Mainhand.speed = mainSpeed
 			end
 			if element.Offhand.speed ~= offSpeed then
 				local percentage = (element.Offhand.max - now) / (element.Offhand.speed)
 				element.Offhand.min = now - offSpeed * (1 - percentage)
 				element.Offhand.max = now + offSpeed * percentage
-				element.Offhand:SetMinMaxValues(element.Offhand.min - now, element.Offhand.max - now)
+				element.Offhand:SetMinMaxValues(0, offSpeed)
 				element.Offhand.speed = offSpeed
 			end
 		else
@@ -161,7 +162,7 @@ local function MeleeChange(self, _, unit)
 				local percentage = (element.Twohand.max - now) / (element.Twohand.speed)
 				element.Twohand.min = now - mainSpeed * (1 - percentage)
 				element.Twohand.max = now + mainSpeed * percentage
-				element.Twohand:SetMinMaxValues(element.Twohand.min - now, element.Twohand.max - now)
+				element.Twohand:SetMinMaxValues(0, mainSpeed)
 				element.Twohand.speed = mainSpeed
 			end
 		end
@@ -192,6 +193,7 @@ local function RangedChange(self, _, unit)
 			local percentage = (element.Twohand.max - GetTime()) / (element.Twohand.speed)
 			element.Twohand.min = now - speed * (1 - percentage)
 			element.Twohand.max = now + speed * percentage
+			element.Twohand:SetMinMaxValues(0, speed)
 			element.Twohand.speed = speed
 		end
 	end
@@ -275,7 +277,7 @@ local function Melee(self, _, _, event, GUID, _, _, _, _, _, _, spellName)
 	lastHit = now
 end
 
-local function ParryHaste(self, _, _, subEvent, _, _, _, _, _, tarGUID, _, missType)
+local function ParryHaste(self, _, _, subEvent, _, _, _, tarGUID, _, _, missType)
 	if UnitGUID("player") ~= tarGUID then return end
 	if not meleeing then return end
 	if not find(subEvent, "MISSED") then return end
@@ -283,44 +285,18 @@ local function ParryHaste(self, _, _, subEvent, _, _, _, _, _, tarGUID, _, missT
 
 	local element = self.Swing
 	local now = GetTime()
-	local _, offSpeed = UnitAttackSpeed("player")
+	local bar = element.Twohand
 
-	if offSpeed then
-		local percentage = (element.Mainhand.max - now) / element.Mainhand.speed
+	if element.Offhand:IsShown() then
+		bar = element.Offhand.max < element.Mainhand.max and element.Offhand or element.Mainhand
+	end
 
-		if percentage > 0.6 then
-			element.Mainhand.max = now + element.Mainhand.speed * 0.6
-			element.Mainhand.min = now - (element.Mainhand.max - now) * percentage / (1 - percentage)
-			element.Mainhand:SetMinMaxValues(element.Mainhand.min - now, element.Mainhand.max - now)
-		elseif percentage > 0.2 then
-			element.Mainhand.max = now + element.Mainhand.speed * 0.2
-			element.Mainhand.min = now - (element.Mainhand.max - now) * percentage / (1 - percentage)
-			element.Mainhand:SetMinMaxValues(element.Mainhand.min - now, element.Mainhand.max - now)
-		end
+	local percentage = (bar.max - now) / bar.speed
 
-		percentage = (element.Offhand.max - now) / element.Offhand.speed
-
-		if percentage > 0.6 then
-			element.Offhand.max = now + element.Offhand.speed * 0.6
-			element.Offhand.min = now - (element.Offhand.max - now) * percentage / (1 - percentage)
-			element.Offhand:SetMinMaxValues(element.Offhand.min - now, element.Offhand.max - now)
-		elseif percentage > 0.2 then
-			element.Offhand.max = now + element.Offhand.speed * 0.2
-			element.Offhand.min = now - (element.Offhand.max - now) * percentage / (1 - percentage)
-			element.Offhand:SetMinMaxValues(element.Offhand.min - now, element.Offhand.max - now)
-		end
-	else
-		local percentage = (element.Twohand.max - now) / element.Twohand.speed
-
-		if percentage > 0.6 then
-			element.Twohand.max = now + element.Twohand.speed * 0.6
-			element.Twohand.min = now - (element.Twohand.max - now) * percentage / (1 - percentage)
-			element.Twohand:SetMinMaxValues(element.Twohand.min - now, element.Twohand.max - now)
-		elseif percentage > 0.2 then
-			element.Twohand.max = now + element.Twohand.speed * 0.2
-			element.Twohand.min = now - (element.Twohand.max - now) * percentage / (1 - percentage)
-			element.Twohand:SetMinMaxValues(element.Twohand.min - now, element.Twohand.max - now)
-		end
+	if percentage > 0.2 then
+		bar.max = now + bar.speed * max(percentage - 0.4, 0.2)
+		bar.min = bar.max - bar.speed
+		bar:SetMinMaxValues(0, bar.speed)
 	end
 end
 
@@ -329,6 +305,7 @@ local function NoCombatHide(self)
 
 	for _, Bar in pairs({element.Twohand, element.Mainhand, element.Offhand}) do
 		Bar:Hide()
+		Bar:SetScript("OnUpdate", nil)
 	end
 
 	element:Hide()
@@ -374,11 +351,11 @@ local function Enable(self, unit)
 
 		self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", Ranged)
 		self:RegisterEvent("UNIT_RANGEDDAMAGE", RangedChange)
-		self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED", Melee)
-		self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED", ParryHaste)
+		self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED", Melee, true)
+		self:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED", ParryHaste, true)
 		self:RegisterEvent("UNIT_ATTACK_SPEED", MeleeChange)
-		self:RegisterEvent("PLAYER_REGEN_ENABLED", NoCombatHide)
-		self:RegisterEvent("PLAYER_REGEN_DISABLED", ToggleTestMode)
+		self:RegisterEvent("PLAYER_REGEN_ENABLED", NoCombatHide, true)
+		self:RegisterEvent("PLAYER_REGEN_DISABLED", ToggleTestMode, true)
 
 		return true
 	end
